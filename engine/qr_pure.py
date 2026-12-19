@@ -5,6 +5,9 @@ Produces standard scannable QR boolean matrices & PIL images for registration UR
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
+from itertools import chain, groupby
+
 from PIL import Image, ImageDraw
 
 # Version specs for ECC Level L (all single-block Reed-Solomon: 0 interleaving complexity):
@@ -133,30 +136,14 @@ def _mask_predicate(mask_id: int, r: int, c: int) -> bool:
 
 
 def _score_penalty(mat: list[list[bool]]) -> int:
-    n = len(mat)
+    """Each row or column run of five costs three points, then one per extra module."""
+    lines: Iterable[Iterable[bool]] = chain(mat, zip(*mat))
     score = 0
-    for r in range(n):
-        run = 1
-        for c in range(1, n):
-            if mat[r][c] == mat[r][c - 1]:
-                run += 1
-                if run == 5:
-                    score += 3
-                elif run > 5:
-                    score += 1
-            else:
-                run = 1
-    for c in range(n):
-        run = 1
-        for r in range(1, n):
-            if mat[r][c] == mat[r - 1][c]:
-                run += 1
-                if run == 5:
-                    score += 3
-                elif run > 5:
-                    score += 1
-            else:
-                run = 1
+    for line in lines:
+        for _, group in groupby(line):
+            length = sum(1 for _ in group)
+            if length >= 5:
+                score += 3 + length - 5
     return score
 
 

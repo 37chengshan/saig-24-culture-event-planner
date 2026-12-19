@@ -9,7 +9,6 @@ __pycache__/
 outputs/marked_uploads/
 outputs/topic_history.json
 
-# --- SAIG delivery git hygiene baseline ---
 node_modules/
 *.py[cod]
 .pytest_cache/
@@ -25,3 +24,8 @@ build/
 *.db-wal
 *.db-shm
 .thumbs/
+.coverage
+htmlcov/
+*.db
+*.bak
+*.tmp
