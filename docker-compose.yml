@@ -1,0 +1,21 @@
+services:
+  saig-culture-event:
+    build: .
+    container_name: saig-culture-event
+    ports:
+      - "${PORT:-3053}:3053"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3053
+      - OPENDESIGN_API_KEY=${OPENDESIGN_API_KEY:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://amr-link.open-design.ai/v1}
+      - LLM_MODEL=${LLM_MODEL:-deepseek-v4.1-flash-eco}
+      - IMAGE_API_BASE=${IMAGE_API_BASE:-}
+      - IMAGE_API_KEY=${IMAGE_API_KEY:-}
+      - IMAGE_MODEL=${IMAGE_MODEL:-byte-plus-seedream-5-flash}
+      - SAIG_OFFLINE_EVAL=${SAIG_OFFLINE_EVAL:-0}
+    volumes:
+      - ./data:/app/data
+      - ./outputs:/app/outputs
+    restart: unless-stopped
