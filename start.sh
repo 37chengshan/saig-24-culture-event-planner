@@ -15,6 +15,7 @@ fi
 
 HOST="${_CLI_HOST:-${HOST:-127.0.0.1}}"
 PORT="${_CLI_PORT:-${PORT:-3053}}"
+export PUBLIC_EVENT_BASE_URL="${PUBLIC_EVENT_BASE_URL:-https://culture.citygenius.top}"
 PY_BIN="$(command -v python3.12 || command -v python3)"
 
 echo "=========================================="

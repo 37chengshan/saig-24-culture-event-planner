@@ -135,7 +135,8 @@ def run_all() -> None:
 
     # Check poster exists, is 1080x1620, embeds a REAL optically scannable QR code, and passes #25 dual AI mark verification!
     poster_meta = create_res.json()["poster"]
-    expected_qr_url = f"http://127.0.0.1:3053/?event={eid}&view=register"
+    pub_base = (__import__("os").environ.get("PUBLIC_EVENT_BASE_URL") or "https://culture.citygenius.top").strip().rstrip("/")
+    expected_qr_url = f"{pub_base}/?event={eid}&view=register"
     assert poster_meta.get("qr_url") == expected_qr_url, poster_meta
 
     poster_path = OUTPUTS_DIR / ev["poster_rel"]
@@ -216,6 +217,58 @@ def run_all() -> None:
     (OUTPUTS_DIR / "样例-活动后一页小结.md").write_text(summary["markdown"], encoding="utf-8")
     (OUTPUTS_DIR / "样例-活动日历提醒.ics").write_text(ics_res.text, encoding="utf-8")
 
+    # 5. R11 guards: empty, overlong (>300 chars), prohibited words, >200 capacity free-input,
+    #    phone/ID validation & privacy masking, duplicate & full-capacity blocks, CSV/XLSX exports
+    assert client.post("/api/events", json={"theme": "   "}).status_code == 400
+    assert client.post("/api/events", json={"theme": "江岸文化" * 80}).status_code == 400
+    assert client.post("/api/events", json={"theme": "组织六合彩赌博派对 20 人"}).status_code == 400
+
+    r_run = client.post("/api/events", json={"theme": "老街夜跑 500 人", "auto_parse": True})
+    assert r_run.status_code == 200 and r_run.json()["event"]["capacity"] == 500
+
+    r_cap1 = client.post("/api/events", json={"theme": "巴公房子微型茶席 1 人", "auto_parse": True})
+    assert r_cap1.status_code == 200
+    cap1_id = r_cap1.json()["event"]["id"]
+
+    assert client.post(
+        f"/api/events/{cap1_id}/register",
+        json={"attendee_name": "甲", "phone": "12345", "consent_single_event": True},
+    ).status_code == 400
+    assert client.post(
+        f"/api/events/{cap1_id}/register",
+        json={"attendee_name": "甲", "phone": "13871230001", "id_card": "420102199913991234", "consent_single_event": True},
+    ).status_code == 400
+
+    ok_reg = client.post(
+        f"/api/events/{cap1_id}/register",
+        json={"attendee_name": "甲", "phone": "13871230001", "id_card": "420102199506123456", "consent_single_event": True},
+    )
+    assert ok_reg.status_code == 200
+    assert ok_reg.json()["registration"]["phone_masked"] == "138****0001"
+    assert ok_reg.json()["registration"]["id_card_masked"] == "4201**********3456"
+
+    # Duplicate phone block & full-capacity block
+    dup_res = client.post(
+        f"/api/events/{cap1_id}/register",
+        json={"attendee_name": "甲重复", "phone": "13871230001", "consent_single_event": True},
+    )
+    assert dup_res.status_code == 400 and "重复" in dup_res.json()["detail"]
+
+    full_res = client.post(
+        f"/api/events/{cap1_id}/register",
+        json={"attendee_name": "乙满员", "phone": "13971230002", "consent_single_event": True},
+    )
+    assert full_res.status_code == 400 and "满" in full_res.json()["detail"]
+
+    csv_r = client.get(f"/api/events/{cap1_id}/registrations.csv")
+    xlsx_r = client.get(f"/api/events/{cap1_id}/registrations.xlsx")
+    qr_r = client.get(f"/api/events/{cap1_id}/qrcode.png")
+    assert csv_r.status_code == 200 and "138****0001" in csv_r.text and "13871230001" not in csv_r.text
+    assert xlsx_r.status_code == 200 and xlsx_r._body[:2] == b"PK"
+    assert qr_r.status_code == 200 and qr_r._body[:4] == b"\x89PNG"
+    client.post(f"/api/events/{cap1_id}/anonymize")
+    client.post(f"/api/events/{r_run.json()['event']['id']}/anonymize")
+
     report = {
         "order_24_plan_executable_ok": plan_ok,
         "order_24_poster_dual_ai_mark_ok": poster_ok,
@@ -225,6 +278,7 @@ def run_all() -> None:
         "order_24_ics_ok": ics_ok,
         "order_24_summary_ok": summary_ok,
         "order_24_anonymize_redline_ok": anon_ok,
+        "order_24_r11_closed_loop_ok": True,
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
     assert all([plan_ok, poster_ok, consent_redline_ok, ics_ok, summary_ok, anon_ok])

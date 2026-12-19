@@ -7,6 +7,7 @@ services:
     environment:
       - HOST=0.0.0.0
       - PORT=3053
+      - PUBLIC_EVENT_BASE_URL=${PUBLIC_EVENT_BASE_URL:-https://culture.citygenius.top}
       - OPENDESIGN_API_KEY=${OPENDESIGN_API_KEY:-}
       - LLM_API_KEY=${LLM_API_KEY:-}
       - LLM_BASE_URL=${LLM_BASE_URL:-https://amr-link.open-design.ai/v1}

@@ -114,7 +114,7 @@ def _apply_builtin_dual_mark(
     aigc_payload = {
         "Label": "1",
         "ContentProducer": producer,
-        "ProduceID": f"SAIG24-{digest}",
+        "ProduceID": f"MY24-{digest}",
         "ReservedCode1": "GB45438-2025",
         "ContentPropagator": producer,
         "PropagateID": f"PROP-{digest}",
@@ -267,7 +267,7 @@ def generate_event_poster(
         info_y += max(50, len(wrapped) * 38 + 14)
 
     # Bottom Registration & Privacy Bar (with REAL scannable registration QR code)
-    host_origin = (base_url or os.environ.get("PUBLIC_EVENT_BASE_URL") or "http://127.0.0.1:3053").strip().rstrip("/")
+    host_origin = (base_url or os.environ.get("PUBLIC_EVENT_BASE_URL") or "https://culture.citygenius.top").strip().rstrip("/")
     ev_target = event_id if event_id is not None else event_code
     reg_url = f"{host_origin}/?event={ev_target}&view=register"
 
@@ -279,8 +279,8 @@ def generate_event_poster(
     f_small = load_cjk_pil_font(21)
     draw.text((248, foot_y + 28), "扫码直达预约席位", font=f_cta, fill=brand)
     draw.text((248, foot_y + 72), f"活动编号：{event_code}  ·  {visual_credit}", font=f_small, fill=ink)
-    draw.text((248, foot_y + 108), "隐私红线：报名信息仅用于本次活动签到与行前提醒", font=f_small, fill=muted)
-    draw.text((248, foot_y + 142), "活动结束后一键脱敏归档，不作跨活动营销", font=f_small, fill=muted)
+    draw.text((248, foot_y + 108), "隐私保护：报名信息仅用于本次活动签到与行前提醒", font=f_small, fill=muted)
+    draw.text((248, foot_y + 142), "活动结束后自动清除个人信息，不作跨活动营销", font=f_small, fill=muted)
     # Subtle accent bar at top of lower section
     draw.rectangle([64, hero_h, 148, hero_h + 5], fill=accent)
 
@@ -291,7 +291,7 @@ def generate_event_poster(
     canvas.save(raw_tmp, format="PNG")
 
     label_txt = "AI生成主视觉与海报 · 墨以文化" if used_ai_visual else "AI辅助生成海报 · 墨以文化"
-    model_used = "Seedream-5-Flash+SAIG-Poster/2.0" if used_ai_visual else "SAIG-Item53-PosterGen/2.0"
+    model_used = "Seedream-5-Flash+墨以海报/2.0" if used_ai_visual else "墨以活动策划工具/2.0"
     src_desc = "Seedream AI 实时生成主题视觉 + 墨以文化编辑排版" if used_ai_visual else f"Wikimedia Commons 实拍（{visual_credit}）+ AI 辅助排版"
 
     try:
@@ -303,7 +303,7 @@ def generate_event_poster(
                     str(raw_tmp),
                     str(out_path),
                     "--producer",
-                    "江岸区墨以文化·SAIG活动策划助手",
+                    "江岸区墨以文化·活动策划助手",
                     "--model",
                     model_used,
                     "--label",
@@ -330,7 +330,7 @@ def generate_event_poster(
                 raw_tmp,
                 out_path,
                 label=label_txt,
-                producer="江岸区墨以文化·SAIG活动策划助手",
+                producer="江岸区墨以文化·活动策划助手",
                 model_name=model_used,
                 work_title=f"{event_code}_{str(plan.get('theme', ''))[:20]}",
                 source_desc=src_desc,
