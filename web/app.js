@@ -157,6 +157,7 @@
     lastFailedPrompt: '',
     liveSteps: [],
     replayKey: 0,
+    posterVer: 0,
     formDate: '2026-12-28',
     formCap: '30',
     regName: '',
@@ -532,6 +533,16 @@
     }
   }
 
+  function buildPosterUrl(ev, includeReplay) {
+    if (!ev || !ev.poster_rel) {
+      return (ev && ev.fallback_poster) || 'static/assets/photos/pinghe_packing.jpg';
+    }
+    var ver = ev.poster_updated_at || state.posterVer || 0;
+    var rk = includeReplay ? state.replayKey : 0;
+    var q = ver ? ('v=' + ver + (rk ? ('_' + rk) : '')) : ('v=' + rk);
+    return '/outputs/' + ev.poster_rel + '?' + q;
+  }
+
   async function refineActiveEvent(instruction, autoRouted) {
     var ev = state.activeEvent;
     if (!ev) return;
@@ -570,12 +581,24 @@
           });
           if (!dataStr) continue;
           var payload = JSON.parse(dataStr);
-          if (evName === 'done') donePayload = payload;
+          if (evName === 'step' && payload.stage === 'poster_redraw') {
+            state.liveSteps = state.liveSteps.slice(0, 1).concat([{
+              title: '本地重绘海报文字层与真二维码',
+              sub: sanitizeUiText(payload.sub || '同步时间与场地'),
+              ms: payload.ms || 0,
+            }]);
+            renderStream();
+          } else if (evName === 'done') {
+            donePayload = payload;
+          }
         }
       }
 
       if (donePayload && donePayload.event) {
         var fresh = donePayload.event;
+        var posterTs = donePayload.poster_updated_at || fresh.poster_updated_at || Date.now();
+        fresh.poster_updated_at = posterTs;
+        state.posterVer = posterTs;
         var plan = fresh.plan || {};
         var dt = resolveEventDateTime(fresh);
         var rawNote = sanitizeUiText(donePayload.change_note || '已同步更新排期、预算与真码海报');
@@ -583,13 +606,17 @@
           q: sanitizeUiText(instruction),
           note: autoRouted ? ('已自动按当前活动微调：' + rawNote) : rawNote,
           autoRouted: Boolean(autoRouted),
-          steps: [{ title: autoRouted ? '智能路由 · 当前活动微调与广告法复核' : '多轮微调与广告法复核', sub: dt.timeRange + ' · ¥' + calcBudget(plan), ms: donePayload.elapsed_ms || 0 }],
+          steps: [
+            { title: autoRouted ? '智能路由 · 当前活动微调与广告法复核' : '多轮微调与广告法复核', sub: dt.timeRange + ' · ¥' + calcBudget(plan), ms: donePayload.plan_ms || donePayload.elapsed_ms || 0 },
+            { title: '本地重绘海报文字层与真二维码', sub: dt.timeRange + ' · ' + sanitizeUiText(fresh.venue || ''), ms: donePayload.poster_ms || 1 },
+          ],
           elapsed: donePayload.elapsed_ms || 0,
           budget: calcBudget(plan),
           cap: fresh.capacity,
           timeRange: dt.timeRange,
         });
         state.activeEvent = fresh;
+        state.events = state.events.map(function (it) { return it.id === fresh.id ? Object.assign({}, it, fresh) : it; });
         state.promptMode = 'refine';
         state.replayKey += 1;
         state.lastError = '';
@@ -814,7 +841,7 @@
         '<div class="og-sb-sec">已生成活动场次</div>' +
         (state.events.length
           ? state.events.slice(0, 8).map(function (item) {
-              var thumb = item.poster_rel ? ('/outputs/' + item.poster_rel) : '';
+              var thumb = item.poster_rel ? buildPosterUrl(item, false) : '';
               return '<button type="button" class="og-sb-item ' + (item.id === state.activeId && state.view === 'studio' ? 'on' : '') + '" data-ev="' + item.id + '" title="' + esc(sanitizeUiText(item.theme)) + '">' +
                 '<span class="sb-ic">' + (thumb ? '<img class="og-sb-thumb" src="' + thumb + '" alt=""/>' : kicon('image:duotone', 14)) + '</span>' +
                 '<span class="lbl">' + esc(sanitizeUiText(item.theme)) + '</span></button>';
@@ -934,9 +961,7 @@
     var maxMat = Math.max.apply(null, [1].concat(mats.map(function (m) { return Number(m.est_cost_cny) || 0; })));
     var copyObj = getCopyObj(plan);
     var copyText = state.copyTab === 'xhs' ? copyObj.xiaohongshu : state.copyTab === 'group' ? copyObj.group : copyObj.wechat;
-    var posterUrl = ev.poster_rel
-      ? ('/outputs/' + ev.poster_rel + '?v=' + state.replayKey)
-      : (ev.fallback_poster || 'static/assets/photos/pinghe_packing.jpg');
+    var posterUrl = buildPosterUrl(ev, true);
     var qrLink = window.location.origin + '/?event=' + ev.id + '&view=register';
 
     var tabSectionTitle = state.tab === 'register'
