@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icon.svg" width="64" alt=""></p>
 <h1 align="center">文化活动策划和报名助手</h1>
 
-[在线体验](https://culture.citygenius.top/) · [数命平台总站](https://hub.citygenius.top/) · [一页说明](docs/一页说明.md)
+[在线体验](https://culture.citygenius.top/) · [数命平台总站](https://hub.citygenius.top/) · [演示视频](https://c.wss.ink/f/maem1ubj2lv) · [架构图](docs/architecture.png) · [一页说明](docs/一页说明.md)
 
 以江岸老街的文化沙龙为例，主办方安排活动、发布海报，来宾扫码报名，现场按报名码签到。
 
@@ -12,6 +12,10 @@
 2. 报名与提醒。来宾同意仅限本场使用信息后获得报名码。系统记录报名确认、会前 24 小时和 2 小时三个节点；导入日历后可在会前 2 小时收到提醒。后台派发仅记录状态，不发送短信。
 
 3. 活动小结。按本场报名、签到和反馈生成一页小结。会后可匿名化报名记录，保留汇总结果。
+
+## 多人同时访问
+
+多人可同时查看活动；同一场的方案、报名名单和签到进度由大家共享。分别试用时请各建一场、使用不同的活动名称，避免同时改稿或关闭他人的活动。
 
 ## 交付内容
 
